@@ -7,7 +7,7 @@
 | Что сдать | Ссылка |
 |---|---|
 | Репозиторий с исходным кодом | https://github.com/danielk-eng/personal-planner |
-| Работающая версия | https://personal-planner.vercel.app |
+| Работающая версия | https://personal-planner-danielk.vercel.app |
 | Скриншоты основных экранов | [docs/screenshots/](docs/screenshots/) — список ниже в разделе [«Скриншоты»](#скриншоты) |
 | История работы с AI | [docs/AI_HISTORY.md](docs/AI_HISTORY.md) |
 
@@ -61,21 +61,21 @@ python -m pytest tests/ -q      # или: make test
 Через API работающей версии (локально замените адрес на http://127.0.0.1:8001):
 
 ```bash
-curl https://personal-planner.vercel.app/api/news            # ?q=поиск, ?saved=1
-curl -X POST https://personal-planner.vercel.app/api/news/1/feedback \
+curl https://personal-planner-danielk.vercel.app/api/news            # ?q=поиск, ?saved=1
+curl -X POST https://personal-planner-danielk.vercel.app/api/news/1/feedback \
   -H 'Content-Type: application/json' -d '{"action":"like","ids":[1,2]}'
-curl https://personal-planner.vercel.app/api/calendar/freeslots
-curl https://personal-planner.vercel.app/api/feeds            # и /api/feeds/opml
-curl -X POST https://personal-planner.vercel.app/api/keywords \
+curl https://personal-planner-danielk.vercel.app/api/calendar/freeslots
+curl https://personal-planner-danielk.vercel.app/api/feeds            # и /api/feeds/opml
+curl -X POST https://personal-planner-danielk.vercel.app/api/keywords \
   -H 'Content-Type: application/json' -d '{"word":"спойлер","kind":"mute"}'
-curl https://personal-planner.vercel.app/api/adaptation
-curl -X PUT https://personal-planner.vercel.app/api/profile \
+curl https://personal-planner-danielk.vercel.app/api/adaptation
+curl -X PUT https://personal-planner-danielk.vercel.app/api/profile \
   -H 'Content-Type: application/json' \
   -d '{"birthdate":"1990-06-15","interests":["космос","кино"]}'
-curl https://personal-planner.vercel.app/api/fun              # цитата, гороскоп, лимиты
-curl -X POST https://personal-planner.vercel.app/api/fun/tarot \
+curl https://personal-planner-danielk.vercel.app/api/fun              # цитата, гороскоп, лимиты
+curl -X POST https://personal-planner-danielk.vercel.app/api/fun/tarot \
   -H 'Content-Type: application/json' -d '{"random":true}'
-curl -X POST https://personal-planner.vercel.app/api/fun/dice \
+curl -X POST https://personal-planner-danielk.vercel.app/api/fun/dice \
   -H 'Content-Type: application/json' -d '{"sides":20}'
 ```
 
@@ -100,7 +100,7 @@ curl -X POST https://personal-planner.vercel.app/api/fun/dice \
 
 Ниже — устройство интерфейса, сценарий проверки и логика приложения: профиль, лента и её ранжирование, календарь, привычки, развлечения.
 
-Открыть работающую версию https://personal-planner.vercel.app (или локально http://127.0.0.1:8001) — «Командная консоль дня»: тёмная
+Открыть работающую версию https://personal-planner-danielk.vercel.app (или локально http://127.0.0.1:8001) — «Командная консоль дня»: тёмная
 приборная панель из трёх колонок (новости — голубой, день — янтарь,
 привычки — зелёный) на главном экране «Консоль» плюс вкладки
 «Дайджест», «Развлечения», «Профиль», «Адаптация», «Настройки».
