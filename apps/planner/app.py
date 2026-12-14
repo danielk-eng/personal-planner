@@ -296,8 +296,15 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
     # ---------------- Привычки ----------------
 
     @app.get("/api/habits")
-    def habits() -> dict:
-        return {"habits": engine.habits.list(),
+    def habits(day: str | None = None) -> dict:
+        from datetime import date as _date
+        sel = None
+        if day:
+            try:
+                sel = _date.fromisoformat(day)
+            except ValueError:
+                raise HTTPException(422, "День должен быть YYYY-MM-DD")
+        return {"habits": engine.habits.list(day=sel),
                 "demo": engine.demo_content,
                 "xp": engine.xp_status(),
                 "hints": engine.habits.hints(
@@ -309,6 +316,10 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
 
     @app.post("/api/habits")
     def habit_create(req: HabitIn) -> dict:
+        name_key = " ".join(req.name.split()).casefold()
+        if any(" ".join(h["name"].split()).casefold() == name_key
+               for h in engine.habits.list()):
+            raise HTTPException(409, f"Привычка «{req.name.strip()}» уже есть")
         try:
             return {"ok": True,
                     "id": engine.habits.create(req.name, req.schedule)}
@@ -333,9 +344,11 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
         from datetime import date as _date
         day = req.day or _date.today().isoformat()
         try:
-            _date.fromisoformat(day)
+            d = _date.fromisoformat(day)
         except ValueError:
             raise HTTPException(422, "День должен быть YYYY-MM-DD")
+        if d > _date.today():
+            raise HTTPException(422, "Нельзя отметить привычку в будущем")
         try:
             return engine.mark_habit(habit_id, day, req.done)
         except KeyError:

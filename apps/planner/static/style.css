@@ -337,6 +337,13 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--c
 .heat i.done { background: var(--green); box-shadow: 0 0 4px var(--green-dim); }
 .heat i.future { background: transparent; border: 1px solid var(--border); }
 .heat i.today { outline: 1px solid var(--amber); }
+.heat i:not(.future) { cursor: pointer; }
+.heat i.selected { outline: 2px solid var(--cyan); outline-offset: 1px; }
+.mark-btn small { display: block; font-size: 10px; opacity: .8; font-weight: 400; }
+.habit-day-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-size: 12px; color: var(--text-dim); margin: 6px 0 8px; }
+.habit-day-row input[type=date] { margin-left: 6px; }
+.mini-hint { font-size: 11px; color: var(--text-dim); }
 .mark-btn {
   min-width: 74px; border: 1px solid var(--green-dim); color: var(--green);
   background: transparent; border-radius: 8px; padding: 8px 10px;
@@ -363,7 +370,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--c
 .d-line { padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; }
 .d-line:last-child { border-bottom: none; }
 .big-num { font-family: var(--mono); font-size: 26px; }
-.kv { display: flex; justify-content: space-between; font-size: 12.5px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.kv { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.kv b { text-align: right; }
 .kv:last-child { border: none; }
 .kv b { font-family: var(--mono); }
 
@@ -451,4 +459,13 @@ td.num { text-align: right; }
   .topbar { flex-wrap: wrap; height: auto; padding: 10px 14px; gap: 10px; }
   .tabs { flex-wrap: wrap; }
   main { height: auto; }
+}
+
+.form-error { color: var(--red, #ff5f6d); min-height: 0; }
+.form-error:empty { display: none; }
+
+@media (max-width: 560px) {
+  .kv { flex-direction: column; gap: 2px; }
+  .kv b { text-align: left; }
+  #llm-badge { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }

@@ -17,6 +17,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from core.db import connect as _db_connect
 from core.adaptation import AdaptationStore
 from core.bandit import LinUCB
 from core.llm import LLMClient, LLMSettings
@@ -131,7 +132,7 @@ class PlannerEngine:
         self.memory = MemoryStream(db)
         self.adaptation = AdaptationStore(db, ADAPTATION_DEFAULTS,
                                         ADAPTATION_BOUNDS)
-        self._conn = sqlite3.connect(db, check_same_thread=False)
+        self._conn = _db_connect(db)
         self._conn.row_factory = sqlite3.Row
         self._conn.executescript(_SCHEMA)
         self._migrate()

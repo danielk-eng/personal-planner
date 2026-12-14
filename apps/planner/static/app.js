@@ -6,7 +6,11 @@ const api = async (path, opts) => {
   const r = await fetch(path, opts);
   if (!r.ok) {
     let msg = `${r.status}`;
-    try { msg = (await r.json()).detail || msg; } catch {}
+    try {
+      const d = (await r.json()).detail;
+      // 422 от pydantic — список ошибок полей
+      msg = Array.isArray(d) ? d.map((x) => x.msg).join("; ") : (d || msg);
+    } catch {}
     throw new Error(msg);
   }
   return r.json();
@@ -27,6 +31,13 @@ const ageStr = (ts) => {
   if (h < 1) return `${Math.max(1, Math.round(h * 60))} мин назад`;
   if (h < 24) return `${Math.round(h)} ч назад`;
   return `${Math.round(h / 24)} дн назад`;
+};
+// 1 год, 2–4 года, 5–20 лет, 21 год, 34 года…
+const yearsWord = (n) => {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return "год";
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return "года";
+  return "лет";
 };
 const DOWS = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g,
@@ -401,8 +412,25 @@ $("#habit-sched").addEventListener("change", (e) => {
   $("#habit-dows").classList.toggle("hidden", e.target.value !== "weekdays");
 });
 
+/* День отметки привычек: по умолчанию сегодня (локальная дата, не UTC). */
+const localISO = (d = new Date()) =>
+  new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+    .toISOString().slice(0, 10);
+let habitDay = localISO();
+const fmtDM = (iso) => iso.slice(8, 10) + "." + iso.slice(5, 7);
+
+function setHabitDay(iso) {
+  const today = localISO();
+  habitDay = !iso || iso > today ? today : iso;
+  loadHabits();
+}
+
 async function loadHabits() {
-  const data = await api("api/habits");
+  const data = await api("api/habits?day=" + habitDay);
+  const isToday = habitDay === localISO();
+  const inp = $("#habit-day");
+  if (inp) { inp.value = habitDay; inp.max = localISO(); }
+  $("#habit-day-today")?.classList.toggle("hidden", isToday);
   $("#demo-habits").classList.toggle("hidden", !data.demo);
   const xp = data.xp;
   $("#xp-level").textContent = "LVL " + xp.level;
@@ -418,15 +446,16 @@ async function loadHabits() {
     const card = document.createElement("div");
     card.className = "habit-card";
     const heat = h.heatmap.map((c) =>
-      `<i class="${c.future ? "future" : c.done ? "done" : c.marked ? "miss" : ""}${c.day === new Date().toISOString().slice(0, 10) ? " today" : ""}"
-          title="${c.day}${c.done ? " ✓" : c.marked ? " пропуск" : ""}"></i>`).join("");
+      `<i class="${c.future ? "future" : c.done ? "done" : c.marked ? "miss" : ""}${c.day === localISO() ? " today" : ""}${c.day === habitDay ? " selected" : ""}"
+          title="${c.day}${c.done ? " ✓" : c.marked ? " пропуск" : ""}" data-day="${c.day}"></i>`).join("");
     const bars = h.weekday.map((w) =>
       `<div class="dow-bar-col ${w.dow === todayDow ? "today" : ""}">
          <div class="dow-bar" title="${DOWS[w.dow]}: ${Math.round(w.p * 100)}%"><i style="height:${Math.round(w.p * 100)}%"></i></div>
          <span>${DOWS[w.dow]}</span></div>`).join("");
     card.innerHTML = `
       <div class="habit-top">
-        <button class="mark-btn ${h.today_done ? "done" : ""}">${h.today_done ? "✓" : "сделать"}</button>
+        <button class="mark-btn ${h.day_done ? "done" : ""}"
+          title="${isToday ? "Отметка за сегодня" : "Отметка за " + fmtDM(habitDay)}">${h.day_done ? "✓" : "сделать"}${isToday ? "" : "<small>" + fmtDM(habitDay) + "</small>"}</button>
         <div class="habit-main">
           <div class="habit-name">${esc(h.name)}
             <span class="streak">${h.streak > 1 ? "⌁ " + h.streak : ""}</span></div>
@@ -444,7 +473,8 @@ async function loadHabits() {
       <details class="ev-details"><summary>вероятности по дням</summary>
         <div class="dow-bars">${bars}</div></details>`;
     card.querySelector(".mark-btn").addEventListener("click", async () => {
-      const r = await post(`api/habits/${h.id}/mark`, { done: !h.today_done });
+      const r = await post(`api/habits/${h.id}/mark`,
+                           { day: habitDay, done: !h.day_done });
       if (r.xp_gain > 0) {
         const panel = $("#xp-panel");
         panel.classList.remove("xp-pop");
@@ -452,6 +482,11 @@ async function loadHabits() {
         panel.classList.add("xp-pop");
       }
       loadHabits();
+    });
+    // клик по ячейке теплокарты выбирает день отметки (будущее — нельзя)
+    card.querySelectorAll(".heat i[data-day]").forEach((cell) => {
+      if (cell.classList.contains("future")) return;
+      cell.addEventListener("click", () => setHabitDay(cell.dataset.day));
     });
     card.querySelector(".danger").addEventListener("click", async () => {
       if (confirm(`Удалить привычку «${h.name}»?`)) {
@@ -465,9 +500,12 @@ async function loadHabits() {
     list.innerHTML = "<p class='hint'>Пока нет привычек — добавьте первую.</p>";
 }
 
+$("#habit-day")?.addEventListener("change", (e) => setHabitDay(e.target.value));
+$("#habit-day-today")?.addEventListener("click", () => setHabitDay(localISO()));
+
 $("#habit-add").addEventListener("click", async () => {
   const name = $("#habit-name").value.trim();
-  if (!name) return;
+  if (!name) { $("#habit-status").textContent = "Введите название привычки"; return; }
   const t = $("#habit-sched").value;
   let schedule = { type: "daily" };
   if (t === "weekdays") {
@@ -478,11 +516,13 @@ $("#habit-add").addEventListener("click", async () => {
   } else if (t === "per_week") {
     schedule = { type: "per_week", times: +$("#habit-times").value || 3 };
   }
+  const st = $("#habit-status");
+  st.textContent = "";
   try {
     await post("api/habits", { name, schedule });
     $("#habit-name").value = "";
     loadHabits();
-  } catch (e) { alert(e.message); }
+  } catch (e) { st.textContent = e.message; }
 });
 
 async function resetDemo() {
@@ -715,7 +755,7 @@ async function loadProfile() {
 function renderPfInfo(p) {
   const el = $("#pf-info");
   if (p.set) {
-    el.innerHTML = `<div class="kv"><span>Возраст</span><b>${p.age} лет</b></div>
+    el.innerHTML = `<div class="kv"><span>Возраст</span><b>${p.age} ${yearsWord(p.age)}</b></div>
       <div class="kv"><span>Знак зодиака</span><b>${esc(p.zodiac.sign)} (${esc(p.zodiac.period)})</b></div>`;
   } else {
     el.innerHTML = `<p class="hint">Профиль не заполнен — укажите дату
@@ -751,6 +791,10 @@ $("#pf-interest-in").addEventListener("keydown", (e) => {
 
 $("#pf-save").addEventListener("click", async () => {
   const birth = $("#pf-birth").value;
+  if ($("#pf-birth").validity.badInput) {
+    $("#pf-status").textContent = "Дата введена не полностью или неверно";
+    return;
+  }
   if (!birth) { $("#pf-status").textContent = "Укажите дату рождения"; return; }
   try {
     const p = await api("api/profile", {

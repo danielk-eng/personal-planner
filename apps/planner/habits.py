@@ -302,8 +302,12 @@ class HabitTracker:
             return cnt < sched["times"]
         return True
 
-    def list(self, today: date | None = None) -> list[dict]:
+    def list(self, today: date | None = None,
+             day: date | None = None) -> list[dict]:
+        """Привычки со статусом; day — выбранный в UI день отметки
+        (по умолчанию сегодня): day_done показывает отметку именно его."""
         today = today or date.today()
+        day = day or today
         rows = self._conn.execute(
             "SELECT id, name, schedule FROM habits WHERE active=1 ORDER BY id"
         ).fetchall()
@@ -320,6 +324,8 @@ class HabitTracker:
                 "strength": self.strength(hid, today, sched, marks),
                 "due_today": self.due_today(sched, marks, today),
                 "today_done": bool(marks.get(today.isoformat())),
+                "day": day.isoformat(),
+                "day_done": bool(marks.get(day.isoformat())),
                 "weekday": self.weekday_stats(hid),
                 "overall_p": round(self.overall_p(hid), 3),
                 "heatmap": self.heatmap(hid, today),
