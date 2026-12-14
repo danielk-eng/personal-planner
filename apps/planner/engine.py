@@ -538,6 +538,14 @@ class PlannerEngine:
     def set_profile(self, birthdate: str,
                     interests: list[str] | None = None) -> dict[str, Any]:
         """Сохраняет профиль; birthdate валидируется (422 при ошибке)."""
+        # частичное обновление: не переданное поле сохраняет текущее значение
+        current = self.get_profile()
+        if birthdate is None or not str(birthdate).strip():
+            if not current.get("birthdate"):
+                raise ValueError("Укажите дату рождения")
+            birthdate = current["birthdate"]
+        if interests is None:
+            interests = current.get("interests") or []
         birth = user_profile.validate_birthdate(birthdate)
         clean = self._clean_interests(interests or [])
         old = self.get_profile()
@@ -575,8 +583,13 @@ class PlannerEngine:
         Возвращает (boost, совпавшие интересы)."""
         if not interests:
             return 0.0, []
-        text = f"{row['title']} {row['summary'] or ''}".lower()
-        matched = [i for i in interests if i.lower() in text]
+        text = f"{row['title']} {row['summary'] or ''}".lower().replace("ё", "е")
+        # совпадение с начала слова: интерес «ии» не должен находиться
+        # внутри «компании», но «космос» находит «космосе»
+        matched = [i for i in interests
+                   if i.strip() and re.search(
+                       r"(?<!\w)" + re.escape(i.strip().lower().replace("ё", "е")),
+                       text)]
         return (min(self.PROFILE_BOOST_MAX,
                     self.PROFILE_BOOST_PER * len(matched)), matched)
 

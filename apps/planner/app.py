@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from core.env import load_env_file
+from core.env import apply_app_timezone, load_env_file
 
 from . import entertainment
 from .engine import PlannerEngine
@@ -73,8 +73,8 @@ class OpmlIn(BaseModel):
 
 
 class ProfileIn(BaseModel):
-    birthdate: str = Field(min_length=8, max_length=12)
-    interests: list[str] = Field(default_factory=list, max_length=30)
+    birthdate: str | None = Field(default=None, max_length=12)
+    interests: list[str] | None = Field(default=None, max_length=30)
 
 
 class TarotIn(BaseModel):
@@ -88,6 +88,7 @@ class DiceIn(BaseModel):
 
 def create_app(data_dir: str | Path | None = None) -> FastAPI:
     load_env_file()
+    apply_app_timezone()
 
     engine = PlannerEngine(
         data_dir or os.environ.get("PLANNER_DATA_DIR"),
