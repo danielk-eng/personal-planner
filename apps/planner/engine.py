@@ -1052,12 +1052,17 @@ class PlannerEngine:
                 d = json.loads(m.group(0))
                 if d.get("title"):
                     title = str(d["title"])[:120]
-                if d.get("time"):
+                # Время из LLM берём, только если во фразе есть признак времени.
+                if d.get("time") and re.search(
+                        r"\d{1,2}[:.]\d{2}|\b\d{1,2}\s*(?:час|утра|вечера|дня)|"
+                        r"\b(?:утром|вечером|днём|ночью|в\s+полдень|в\s+полночь)\b",
+                        text, re.IGNORECASE):
                     hh, mm = (int(x) for x in str(d["time"]).split(":")[:2])
                 weekdays = sorted(set(int(x) for x in (d.get("weekdays") or [])
                                       if 0 <= int(x) <= 6))
         except Exception:
             pass
+        title = re.sub(r"\bбез\s+даты\b", " ", title, flags=re.IGNORECASE)
         title = re.sub(r"\s+", " ", title).strip(" ,.!—-") or text
         if confirm_day is None:
             return {"status": "needs_date", "parsed_by": "none",

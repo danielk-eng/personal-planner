@@ -47,3 +47,13 @@ def test_explicit_date_still_created(tmp_path):
     assert r.status_code == 200
     assert r.json()["ok"] is True
     assert datetime.fromtimestamp(r.json()["event"]["start_ts"]).hour == 15
+
+
+def test_confirmed_event_defaults_to_nine(tmp_path):
+    c = _client(tmp_path)
+    r = c.post("/api/events/quick",
+               json={"text": "абракадабра без даты", "confirm_day": "tomorrow"})
+    assert r.status_code == 200
+    ev = r.json()["event"]
+    assert datetime.fromtimestamp(ev["start_ts"]).hour == 9
+    assert "без даты" not in ev["title"]
