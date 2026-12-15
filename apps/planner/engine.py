@@ -1163,24 +1163,33 @@ class PlannerEngine:
              time.time()))
         self._conn.commit()
 
-    def fun_overview(self) -> dict[str, Any]:
+    def fun_overview(self, day: str | None = None) -> dict[str, Any]:
         """Снимок вкладки «Развлечения»: цитата, гороскоп по профилю,
-        остатки лимитов Таро и кубика, история бросков."""
+        остатки лимитов Таро и кубика, история бросков.
+        day — выбранный день для установки и гороскопа (по умолчанию сегодня);
+        лимиты Таро и кубика всегда считаются за сегодня."""
         today = date.today()
+        chosen = today
+        if day:
+            try:
+                chosen = date.fromisoformat(day)
+            except (TypeError, ValueError):
+                raise ValueError("day должен быть в формате YYYY-MM-DD")
         prof = self.get_profile()
         horoscope: dict[str, Any] = {"available": False,
                                      "need_profile": not prof["set"]}
         if prof["set"]:
             horoscope = entertainment.horoscope_for(
-                prof["zodiac"]["sign"], today)
+                prof["zodiac"]["sign"], chosen)
             horoscope["available"] = True
         tarot_rows = self._fun_rows("tarot", today.isoformat())
         dice_rows = self._fun_rows("dice", today.isoformat())
         return {
             "day": today.isoformat(),
+            "chosen_day": chosen.isoformat(),
             "disclaimer": "Развлекательные элементы: это не гороскоп и "
                           "не предсказание, а способ разнообразить день.",
-            "quote": entertainment.quote_of_day(today),
+            "quote": entertainment.quote_of_day(chosen),
             "horoscope": horoscope,
             "tarot": {
                 "limit": self.TAROT_DAILY_DRAWS,

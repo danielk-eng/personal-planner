@@ -265,3 +265,20 @@ def test_quote_and_horoscope_deterministic(client):
     b = client.get("/api/fun").json()["quote"]
     assert a["text"] == b["text"]      # та же цитата в течение дня
     assert entertainment.quote_of_day(date.today())["text"] == a["text"]
+
+
+def test_quote_and_horoscope_follow_chosen_day(client):
+    client.put("/api/profile", json={"birthdate": "1990-06-15"})
+    today = client.get("/api/fun").json()
+    assert today["chosen_day"] == today["day"]
+    other = (date.fromisoformat(today["day"]) - timedelta(days=3)).isoformat()
+    j = client.get("/api/fun", params={"day": other}).json()
+    assert j["chosen_day"] == other and j["day"] == today["day"]
+    assert j["quote"]["day"] == other
+    assert j["quote"]["text"] == entertainment.quote_of_day(
+        date.fromisoformat(other))["text"]
+    assert j["horoscope"]["day"] == other
+    h = client.get("/api/fun/horoscope", params={"day": other}).json()
+    assert j["horoscope"]["text"] == h["text"]
+    assert j["tarot"]["limit"] == today["tarot"]["limit"]
+    assert client.get("/api/fun", params={"day": "вчера"}).status_code == 422

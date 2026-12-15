@@ -154,14 +154,17 @@
 
   <!-- ============ Развлечения ============ -->
   <section id="tab-fun" class="tab-page">
-    <div class="page-head">
+    <div class="page-head fun-head">
       <h2>Развлечения</h2>
+      <label class="hint" style="display:flex;gap:6px;align-items:center">Выбранный день
+        <input type="date" id="fun-day-pick" aria-label="Выбранный день для установки и гороскопа"></label>
       <span class="hint" id="fun-day"></span>
     </div>
     <p class="notice" id="fun-disclaimer" style="max-width:640px"></p>
     <div class="fun-grid">
       <div class="panel c-amber">
-        <h3>Установка дня</h3>
+        <h3>Установка дня <span class="hint" style="display:inline">— развлечение</span></h3>
+        <div class="hint" id="fun-quote-day"></div>
         <div class="quote-text" id="fun-quote"></div>
         <div class="hint" id="fun-quote-author"></div>
       </div>

@@ -217,8 +217,11 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
     # ---------------- Развлечения ----------------
 
     @app.get("/api/fun")
-    def fun() -> dict:
-        return engine.fun_overview()
+    def fun(day: str | None = None) -> dict:
+        try:
+            return engine.fun_overview(day)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
 
     @app.get("/api/fun/deck")
     def fun_deck() -> dict:

@@ -845,10 +845,17 @@ $("#pf-save").addEventListener("click", async () => {
 /* ==================== РАЗВЛЕЧЕНИЯ ==================== */
 let funData = null;
 
+let funChosenDay = "";
+
 async function loadFun() {
-  const [f] = await Promise.all([api("api/fun")]);
+  const day = funChosenDay;
+  const [f] = await Promise.all([api("api/fun" + (day ? "?day=" + day : ""))]);
   funData = f;
-  $("#fun-day").textContent = f.day;
+  $("#fun-day").textContent = "сегодня: " + f.day;
+  const chosen = f.chosen_day || f.day;
+  $("#fun-day-pick").value = chosen;
+  $("#fun-horo-day").value = chosen;
+  $("#fun-quote-day").textContent = "на " + chosen + (chosen === f.day ? " (сегодня)" : "");
   $("#fun-disclaimer").textContent = f.disclaimer;
   $("#fun-quote").textContent = "«" + f.quote.text + "»";
   $("#fun-quote-author").textContent = "— " + f.quote.author;
@@ -892,7 +899,15 @@ async function loadHoroDay() {
     $("#fun-horo-body").innerHTML = `<p class="hint">Ошибка: ${esc(e.message)}</p>`;
   }
 }
-$("#fun-horo-day").addEventListener("change", loadHoroDay);
+$("#fun-horo-day").addEventListener("change", () => {
+  funChosenDay = $("#fun-horo-day").value;
+  loadFun();
+});
+$("#fun-day-pick").addEventListener("change", () => {
+  funChosenDay = $("#fun-day-pick").value;
+  $("#fun-horo-day").value = funChosenDay;
+  loadFun();
+});
 
 function renderTarot(f) {
   const t = f.tarot;
