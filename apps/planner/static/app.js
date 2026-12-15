@@ -388,20 +388,54 @@ $("#ev-create").addEventListener("click", async () => {
   loadDay();
 });
 
-$("#quick-add").addEventListener("click", async () => {
-  const text = $("#quick-text").value.trim();
-  if (!text) return;
+let quickPending = "";
+
+function hideQuickConfirm() {
+  $("#quick-confirm").hidden = true;
+  quickPending = "";
+}
+
+async function submitQuick(text, confirmDay) {
+  const body = { text };
+  if (confirmDay) body.confirm_day = confirmDay;
   try {
-    const r = await post("api/events/quick", { text });
+    const r = await post("api/events/quick", body);
+    if (r.needs_date) {
+      quickPending = text;
+      $("#quick-status").textContent = r.message || "Не нашёл дату — когда?";
+      $("#quick-confirm").hidden = false;
+      return;
+    }
     const e = r.event;
+    hideQuickConfirm();
+    const how = { llm: "LLM", offline: "офлайн", regex: "regex", confirmed: "день выбран" }[r.parsed_by] || r.parsed_by;
     $("#quick-status").textContent =
-      `Добавлено (${{ llm: "LLM", offline: "офлайн", regex: "regex" }[r.parsed_by] || r.parsed_by}): «${e.title}» — ${fmtDT(e.start_ts)}` +
-      (e.repeat_weekdays?.length ? `, повтор: ${e.repeat_weekdays.map((d) => DOWS[d]).join(", ")}` : "");
+      "Добавлено (" + how + "): «" + e.title + "» — " + fmtDT(e.start_ts) +
+      (e.repeat_weekdays?.length ? ", повтор: " + e.repeat_weekdays.map((d) => DOWS[d]).join(", ") : "");
     $("#quick-text").value = "";
     loadDay();
   } catch (e) {
-    $("#quick-status").textContent = "Не разобрал: " + e.message;
+    hideQuickConfirm();
+    $("#quick-status").textContent = e.message;
   }
+}
+
+$("#quick-add").addEventListener("click", async () => {
+  const text = $("#quick-text").value.trim();
+  if (!text) return;
+  await submitQuick(text, null);
+});
+$("#quick-text").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") $("#quick-add").click();
+});
+$("#quick-confirm").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-day]");
+  if (!btn || !quickPending) return;
+  await submitQuick(quickPending, btn.dataset.day);
+});
+$("#quick-pick-day").addEventListener("change", async (e) => {
+  if (!quickPending || !e.target.value) return;
+  await submitQuick(quickPending, e.target.value);
 });
 
 /* ==================== ПРИВЫЧКИ ==================== */

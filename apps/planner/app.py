@@ -43,6 +43,11 @@ class TextIn(BaseModel):
     text: str = Field(min_length=1, max_length=500)
 
 
+class QuickEventIn(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+    confirm_day: str | None = None
+
+
 class HabitIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     schedule: dict | None = None      # {"type": daily|weekdays|per_week, ...}
@@ -284,10 +289,22 @@ def create_app(data_dir: str | Path | None = None) -> FastAPI:
         return await engine.parse_event(req.text)
 
     @app.post("/api/events/quick")
-    async def event_quick(req: TextIn) -> dict:
-        parsed = await engine.parse_event(req.text)
-        if parsed["event"] is None:
-            raise HTTPException(422, "Не удалось разобрать дату/время")
+    async def event_quick(req: QuickEventIn) -> dict:
+        try:
+            parsed = await engine.quick_event(req.text, req.confirm_day)
+        except ValueError:
+            raise HTTPException(422, "Дата должна быть в формате ГГГГ-ММ-ДД")
+        if parsed["status"] == "meaningless":
+            raise HTTPException(422, parsed["message"])
+        if parsed["status"] == "needs_date":
+            return {"ok": False, "needs_date": True,
+                    "title": parsed["title"],
+                    "message": parsed["message"],
+                    "options": [
+                        {"id": "today", "label": "сегодня"},
+                        {"id": "tomorrow", "label": "завтра"},
+                        {"id": "pick", "label": "выбрать дату"},
+                    ]}
         ev = parsed["event"]
         ev["id"] = engine.add_event(
             ev["title"], ev["start_ts"],

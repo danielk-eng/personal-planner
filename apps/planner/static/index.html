@@ -26,7 +26,7 @@
   <div class="top-right">
     <span class="clock mono" id="clock">--:--:--</span>
     <span id="llm-badge" class="badge">…</span>
-    <button id="theme-toggle" class="icon-btn" title="Сменить тему">◐</button>
+    <button id="theme-toggle" class="icon-btn" title="Сменить тему" aria-label="Сменить тему">◐</button>
   </div>
 </header>
 
@@ -39,7 +39,7 @@
       <div class="col col-news">
         <div class="col-head"><h2>Новости</h2><span class="col-tag mono">ЛЕНТА</span></div>
         <div class="col-tools">
-          <input type="text" id="news-q" placeholder="поиск по новостям…">
+          <input type="text" id="news-q" placeholder="поиск по новостям…" aria-label="поиск по новостям…">
           <button class="btn small" id="news-saved" title="Показать сохранённые">★ Сохранённые</button>
           <button class="btn small" id="refresh-news" title="Обновить ленту">↻ Обновить</button>
         </div>
@@ -74,20 +74,27 @@
         <div class="cal-quick">
           <input type="text" id="quick-text"
                  placeholder='«завтра в 15:00 встреча с Петей» / «каждый пн в 9 зарядка»'>
-          <button class="btn small primary" id="quick-add">＋</button>
+          <button class="btn small primary" id="quick-add" aria-label="Добавить событие">＋</button>
         </div>
-        <p class="hint" id="quick-status"></p>
+        <p class="hint" id="quick-status" role="status"></p>
+        <div class="quick-confirm" id="quick-confirm" hidden>
+          <button type="button" class="btn small" data-day="today">сегодня</button>
+          <button type="button" class="btn small" data-day="tomorrow">завтра</button>
+          <label class="quick-pick">выбрать дату
+            <input type="date" id="quick-pick-day" aria-label="Дата события">
+          </label>
+        </div>
         <details class="ev-details">
           <summary>Событие вручную</summary>
           <div class="form-row">
-            <input type="text" id="ev-title" placeholder="Название" style="flex:1">
+            <input type="text" id="ev-title" placeholder="Название" style="flex:1" aria-label="Название">
           </div>
           <div class="form-row">
-            <input type="date" id="ev-date">
-            <input type="time" id="ev-time" value="10:00">
+            <input type="date" id="ev-date" aria-label="Дата события">
+            <input type="time" id="ev-time" value="10:00" aria-label="Время события">
             <label style="font-size:12px">длит.
               <input type="number" id="ev-dur" value="60" min="15" step="15"
-                     style="width:60px"> мин</label>
+                     style="width:60px" aria-label="Длительность"> мин</label>
           </div>
           <div class="form-row">
             <span style="font-size:12px">Повтор:</span>
@@ -111,21 +118,21 @@
         </div>
         <div id="habit-hints"></div>
         <div class="habit-add">
-          <input type="text" id="habit-name" placeholder="Новая привычка">
-          <select id="habit-sched">
+          <input type="text" id="habit-name" placeholder="Новая привычка" aria-label="Новая привычка">
+          <select id="habit-sched" aria-label="Расписание привычки">
             <option value="daily">каждый день</option>
             <option value="weekdays">по дням недели</option>
             <option value="per_week">N раз в неделю</option>
           </select>
           <input type="number" id="habit-times" min="1" max="7" value="3"
-                 class="hidden" title="раз в неделю" style="width:64px">
+                 class="hidden" title="раз в неделю" style="width:64px" aria-label="Раз в неделю">
           <span class="dow-checks hidden" id="habit-dows"></span>
-          <button class="btn small primary" id="habit-add">＋</button>
+          <button class="btn small primary" id="habit-add" aria-label="Добавить привычку">＋</button>
         </div>
         <div class="mini-hint form-error" id="habit-status" role="status"></div>
         <div class="habit-day-row">
           <label>День отметки
-            <input type="date" id="habit-day"></label>
+            <input type="date" id="habit-day" aria-label="День отметки привычки"></label>
           <button class="btn small hidden" id="habit-day-today">к сегодня</button>
           <span class="mini-hint">или клик по клетке теплокарты</span>
         </div>
@@ -161,7 +168,7 @@
       <div class="panel c-violet">
         <h3>Гороскоп <span class="hint" style="display:inline">— развлечение</span></h3>
         <div class="form-row" style="display:flex;gap:6px;align-items:center">
-          <input type="date" id="fun-horo-day">
+          <input type="date" id="fun-horo-day" aria-label="День гороскопа">
           <span class="hint" id="fun-horo-sign"></span>
         </div>
         <div id="fun-horo-body"></div>
@@ -185,7 +192,7 @@
         <h3>Кубик <span class="hint" style="display:inline">— развлечение</span></h3>
         <p class="hint" id="dice-rule"></p>
         <div class="form-row" style="display:flex;gap:6px;align-items:center">
-          <select id="dice-sides"></select>
+          <select id="dice-sides" aria-label="Число граней кубика"></select>
           <button class="btn small primary" id="dice-roll">Бросить</button>
           <span class="hint" id="dice-left"></span>
         </div>
@@ -204,7 +211,7 @@
         <h3>Обо мне</h3>
         <div class="form-row" style="display:flex;gap:8px;align-items:center">
           <label style="font-size:13px">Дата рождения</label>
-          <input type="date" id="pf-birth">
+          <input type="date" id="pf-birth" aria-label="Дата рождения">
         </div>
         <div id="pf-info"></div>
         <div class="subhead">Интересы</div>
@@ -213,8 +220,8 @@
         <div class="kw-chips" id="pf-interests"></div>
         <div class="form-row" style="display:flex;gap:6px;margin-top:8px">
           <input type="text" id="pf-interest-in" placeholder="интерес…"
-                 style="flex:1" maxlength="60">
-          <button class="btn small" id="pf-interest-add">＋</button>
+                 style="flex:1" maxlength="60" aria-label="интерес…">
+          <button class="btn small" id="pf-interest-add" aria-label="Добавить интерес">＋</button>
         </div>
         <div class="form-row" style="margin-top:12px">
           <button class="btn small primary" id="pf-save">Сохранить профиль</button>
@@ -268,9 +275,9 @@
         <h3>RSS-источники</h3>
         <div class="form-row" style="display:flex;gap:6px;flex-wrap:wrap">
           <input type="text" id="feed-url" placeholder="https://…/rss"
-                 style="flex:1;min-width:180px">
+                 style="flex:1;min-width:180px" aria-label="https://…/rss">
           <input type="text" id="feed-name" placeholder="название (необяз.)"
-                 style="width:140px">
+                 style="width:140px" aria-label="название (необяз.)">
           <button class="btn small primary" id="feed-add">Добавить</button>
         </div>
         <p class="hint" id="feed-status"></p>
@@ -278,7 +285,7 @@
         <div class="subhead">OPML</div>
         <div class="form-row" style="display:flex;gap:6px;flex-wrap:wrap">
           <a class="btn small" href="api/feeds/opml" download>Экспорт .opml</a>
-          <input type="file" id="opml-file" accept=".opml,.xml" class="hidden">
+          <input type="file" id="opml-file" accept=".opml,.xml" class="hidden" aria-label="Файл OPML">
           <button class="btn small" id="opml-pick">Импорт из файла…</button>
           <button class="btn small" id="opml-import" disabled>Загрузить</button>
         </div>
@@ -290,12 +297,12 @@
         удаляются). Любимые слова — положительный сигнал бандиту
         (см. журнал адаптации).</p>
         <div class="form-row" style="display:flex;gap:6px">
-          <input type="text" id="kw-mute-in" placeholder="мьют-слово" style="flex:1">
+          <input type="text" id="kw-mute-in" placeholder="мьют-слово" style="flex:1" aria-label="мьют-слово">
           <button class="btn small" id="kw-mute-add">＋мьют</button>
         </div>
         <div class="kw-chips" id="kw-mute-list"></div>
         <div class="form-row" style="display:flex;gap:6px;margin-top:12px">
-          <input type="text" id="kw-fav-in" placeholder="любимое слово" style="flex:1">
+          <input type="text" id="kw-fav-in" placeholder="любимое слово" style="flex:1" aria-label="любимое слово">
           <button class="btn small" id="kw-fav-add">＋любимое</button>
         </div>
         <div class="kw-chips" id="kw-fav-list"></div>
@@ -309,7 +316,7 @@
         <div class="form-row" style="display:flex;gap:6px;flex-wrap:wrap">
           <button class="btn small" id="state-export">Экспорт .json</button>
           <input type="file" id="state-file"
-                 accept=".json,application/json" class="hidden">
+                 accept=".json,application/json" class="hidden" aria-label="Файл состояния">
           <button class="btn small" id="state-pick">Импорт из файла…</button>
         </div>
         <p class="hint" id="state-status"></p>

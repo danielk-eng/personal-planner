@@ -469,3 +469,15 @@ td.num { text-align: right; }
   .kv b { text-align: left; }
   #llm-badge { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+.quick-confirm { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 2px; }
+.quick-confirm[hidden] { display: none; }
+.quick-pick { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: var(--text-dim); }
+.quick-pick input { font: inherit; }
+
+/* Клавиатурный фокус виден на всех интерактивных элементах */
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent, var(--cyan, #b5651d));
+  outline-offset: 2px;
+}

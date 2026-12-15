@@ -1009,6 +1009,73 @@ class PlannerEngine:
                           "repeat_weekdays": parsed.repeat_weekdays},
                 "parsed_by": "regex"}
 
+    async def quick_event(self, text: str,
+                          confirm_day: str | None = None) -> dict[str, Any]:
+        """Быстрое добавление: без явной даты или времени событие не создаётся.
+
+        Сначала regex-парсер. Если он не нашёл день, время или повтор,
+        событие не создаётся, даже если LLM подставила «сегодня 09:00».
+        Возвращается needs_date с вариантами дня, пока пользователь
+        не подтвердит день через confirm_day.
+        """
+        text = (text or "").strip()
+        parsed = calparse.parse_event_text(text)
+        if parsed is not None and confirm_day is None:
+            return {"status": "created", "parsed_by": "regex",
+                    "event": {"title": parsed.title,
+                              "start_ts": parsed.start_ts,
+                              "repeat_weekdays": parsed.repeat_weekdays}}
+        if not re.search(r"[A-Za-zА-Яа-яЁё]{2,}", text):
+            return {"status": "meaningless", "parsed_by": "none",
+                    "message": "Не похоже на событие: напишите, что и когда, "
+                               "например «завтра в 15:00 встреча с Петей»."}
+        title = text
+        hh, mm = 9, 0
+        weekdays: list[int] = []
+        llm_day: date | None = None
+        try:
+            now_dt = datetime.now()
+            resp = await self.llm.chat([
+                {"role": "system", "content":
+                 "Разбери фразу в событие календаря. Сегодня "
+                 f"{now_dt.date().isoformat()} ({DOW_NAMES[now_dt.weekday()]}). "
+                 "Если во фразе нет даты, дня недели и времени, верни "
+                 "date=null и time=null, не придумывай их. "
+                 "Ответь ТОЛЬКО JSON: {\"title\": str, "
+                 "\"date\": \"YYYY-MM-DD\" или null, "
+                 "\"time\": \"HH:MM\" или null, "
+                 "\"weekdays\": [0..6] или null}."},
+                {"role": "user", "content": text},
+            ], temperature=0.0, max_tokens=150)
+            m = re.search(r"\{.*\}", resp.content, re.DOTALL)
+            if m:
+                d = json.loads(m.group(0))
+                if d.get("title"):
+                    title = str(d["title"])[:120]
+                if d.get("time"):
+                    hh, mm = (int(x) for x in str(d["time"]).split(":")[:2])
+                weekdays = sorted(set(int(x) for x in (d.get("weekdays") or [])
+                                      if 0 <= int(x) <= 6))
+        except Exception:
+            pass
+        title = re.sub(r"\s+", " ", title).strip(" ,.!—-") or text
+        if confirm_day is None:
+            return {"status": "needs_date", "parsed_by": "none",
+                    "title": title[:120],
+                    "message": "Не нашёл дату — когда?"}
+        today = date.today()
+        if confirm_day == "today":
+            day = today
+        elif confirm_day == "tomorrow":
+            day = today + timedelta(days=1)
+        else:
+            day = date.fromisoformat(confirm_day)
+        start = datetime(day.year, day.month, day.day, hh, mm)
+        return {"status": "created", "parsed_by": "confirmed",
+                "event": {"title": title[:120],
+                          "start_ts": start.timestamp(),
+                          "repeat_weekdays": []}}
+
     # ------------------------------------------------------------------
     # Привычки
     # ------------------------------------------------------------------

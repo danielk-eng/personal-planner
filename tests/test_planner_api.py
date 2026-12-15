@@ -143,15 +143,18 @@ def test_quick_event_offline_parser(client):
                     json={"text": "завтра в 15:00 встреча с Петей"})
     assert r.status_code == 200
     j = r.json()
-    # Без ключа разбор делает офлайн-движок core/llm (внутри — calparse).
-    assert j["parsed_by"] == "offline"
+    # Явную дату и время находит regex-парсер до обращения к LLM.
+    assert j["parsed_by"] == "regex"
     d = datetime.fromtimestamp(j["event"]["start_ts"])
     assert d.hour == 15
 
 
 def test_quick_event_unparseable(client):
     r = client.post("/api/events/quick", json={"text": "без даты вообще"})
-    assert r.status_code == 422
+    assert r.status_code == 200
+    j = r.json()
+    assert j["needs_date"] is True
+    assert j["message"] == "Не нашёл дату — когда?"
 
 
 def test_habits_flow_and_adaptation_log(client):
